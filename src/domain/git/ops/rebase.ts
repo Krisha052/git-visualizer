@@ -1,15 +1,10 @@
 import type { Commit, CommitId, RepoState } from "../model/types";
 import { shortId } from "../../../lib/utils/id";
 
-function headTip(state: RepoState): CommitId {
-  if (state.head.kind === "detached") return state.head.commit;
-  return state.refs[state.head.ref].target;
-}
-
 function ancestorsLinear(state: RepoState, start: CommitId): CommitId[] {
-  // Follow first parent only (MVP)
   const out: CommitId[] = [];
   let cur: CommitId | undefined = start;
+
   while (cur) {
     out.push(cur);
     const c = state.commits[cur];
@@ -38,38 +33,41 @@ export function applyRebaseLinear(state: RepoState, baseRef: string, steps: stri
   if (!fork) throw new Error("rebase: no common ancestor found (MVP limitation)");
 
   if (fork === currentTip) {
-    // nothing to replay
+    // current branch is behind base: nothing to replay, just move pointer
     state.refs[currentBranch].target = baseTip;
-    steps.push(`Nothing to replay; moved ${currentBranch} onto ${baseRef}`);
+    steps.push(`Current branch was behind ${baseRef}; moved ${currentBranch} to ${baseTip}`);
     return;
   }
 
-  // collect commits from currentTip back to fork (exclusive), reverse to replay order
   const chain: CommitId[] = [];
   let cur: CommitId | undefined = currentTip;
+
   while (cur && cur !== fork) {
     chain.push(cur);
-    cur = state.commits[cur].parents[0];
+    const commit = state.commits[cur];
+    if (!commit) throw new Error(`rebase: missing commit "${cur}"`);
+    cur = commit.parents[0];
   }
+
   chain.reverse();
 
   steps.push(`Fork point: ${fork}`);
   steps.push(`Replaying ${chain.length} commit(s) onto ${baseRef} (${baseTip})`);
 
-  // replay: create new commits with new ids
   let parent: CommitId = baseTip;
-  const oldToNew = new Map<CommitId, CommitId>();
 
   for (const oldId of chain) {
     const oldCommit = state.commits[oldId];
-    const newId = shortId("r"); // rebased commit id
+    if (!oldCommit) throw new Error(`rebase: missing commit "${oldId}"`);
+
+    const newId = shortId("r");
     const newCommit: Commit = {
       id: newId,
       parents: [parent],
       message: oldCommit.message + " (rebased)",
     };
+
     state.commits[newId] = newCommit;
-    oldToNew.set(oldId, newId);
     parent = newId;
   }
 
