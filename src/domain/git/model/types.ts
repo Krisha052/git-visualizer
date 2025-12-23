@@ -1,25 +1,21 @@
-// src/domain/git/model/types.ts
-
 export type CommitId = string;
 
 export type Commit = {
     id: CommitId;
-    parents: CommitId[]; // 0..2 (merge commit has 2)
+  parents: CommitId[];       // usually 1, merge commits can have 2
     message: string;
-    author?: string;
-    timestamp?: number; // epoch ms (optional)
 };
 
-export type RefName = string; // e.g. "main", "feature", "origin/main"
+export type RefName = string;
 
 export type Ref = {
-    name: RefName;
+  name: RefName;             // e.g. "main", "feature", "origin/main"
     target: CommitId;
 };
 
 export type Head =
-  | { kind: "branch"; ref: RefName } // HEAD -> refs/heads/<ref>
-  | { kind: "detached"; target: CommitId }; // HEAD directly points to commit
+    | { kind: "branch"; ref: RefName }
+    | { kind: "detached"; commit: CommitId };
 
 export type RepoState = {
     commits: Record<CommitId, Commit>;
@@ -27,9 +23,14 @@ export type RepoState = {
     head: Head;
 };
 
-export type Preview = {
+export type PreviewResult = {
     before: RepoState;
     after: RepoState;
-    explanation: string[];
-    warnings?: string[];
+    steps: string[];
 };
+
+export type CommandAST =
+    | { kind: "checkout"; target: string }
+    | { kind: "reset"; mode: "--hard"; target: string }
+    | { kind: "merge"; branch: string }
+    | { kind: "rebase"; base: string };
