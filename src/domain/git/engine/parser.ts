@@ -13,5 +13,8 @@ export function parseCommand(input: string): CommandAST {
 
     if (parts[0] === "rebase" && parts[1]) return { kind: "rebase", base: parts[1] };
 
+    if (parts[0] === "resolve" && (parts[1] === "--ours" || parts[1] === "--theirs"))
+    return { kind: "resolve", strategy: parts[1] === "--ours" ? "ours" : "theirs" };
+
     throw new Error(`Unsupported command: "${input}"`);
 }

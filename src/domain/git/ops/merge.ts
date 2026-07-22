@@ -40,6 +40,7 @@ export function applyMerge(state: RepoState, branch: string, steps: string[]) {
     return;
   }
 
-  throw new Error(`merge: non fast-forward (MVP supports fast-forward only)`);
+  state.conflict = { branch, ours: currentTip, theirs: otherTip };
+  steps.push(`Conflict: cannot fast-forward "${branch}" — resolve to continue`);
 }
 

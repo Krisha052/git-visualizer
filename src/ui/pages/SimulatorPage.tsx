@@ -3,6 +3,7 @@ import { useSimulatorStore } from "../state/useSimulatorStore";
 import { CommandBar } from "../components/CommandBar";
 import { GraphPane } from "../components/GraphPane";
 import { PreviewPanel } from "../components/PreviewPanel";
+import { ReflogPanel } from "../components/ReflogPanel";
 
 export function SimulatorPage() {
   const {
@@ -12,8 +13,11 @@ export function SimulatorPage() {
     runPreview,
     applyAfter,
     undo,
+    jumpTo,
+    resolveConflict,
     resetDemo,
     lastPreview,
+    history,
     error,
   } = useSimulatorStore();
 
@@ -42,7 +46,9 @@ export function SimulatorPage() {
         <GraphPane title="After" state={lastPreview?.after ?? repo} />
       </div>
 
-      <PreviewPanel preview={lastPreview} />
+      <PreviewPanel preview={lastPreview} onResolve={resolveConflict} />
+
+      <ReflogPanel entries={history} onJump={jumpTo} />
     </div>
   );
 }
