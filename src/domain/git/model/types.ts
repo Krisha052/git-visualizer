@@ -17,10 +17,17 @@ export type Head =
     | { kind: "branch"; ref: RefName }
     | { kind: "detached"; commit: CommitId };
 
+export type MergeConflict = {
+    branch: string;
+    ours: CommitId;
+    theirs: CommitId;
+};
+
 export type RepoState = {
     commits: Record<CommitId, Commit>;
     refs: Record<RefName, Ref>;
     head: Head;
+    conflict?: MergeConflict;
 };
 
 export type PreviewResult = {
@@ -29,8 +36,14 @@ export type PreviewResult = {
     steps: string[];
 };
 
+export type HistoryEntry = {
+    state: RepoState;
+    command: string;
+};
+
 export type CommandAST =
     | { kind: "checkout"; target: string }
     | { kind: "reset"; mode: "--hard"; target: string }
     | { kind: "merge"; branch: string }
-    | { kind: "rebase"; base: string };
+    | { kind: "rebase"; base: string }
+    | { kind: "resolve"; strategy: "ours" | "theirs" };
